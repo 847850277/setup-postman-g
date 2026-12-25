@@ -1,0 +1,39 @@
+name: Set up postman-g
+description: Install the postman-g CLI for HTTP and SQL end-to-end tests and MCP, with SHA-256 verification.
+author: '847850277'
+branding:
+  icon: download-cloud
+  color: blue
+
+inputs:
+  version:
+    description: CLI release tag (vX.Y.Z or vX.Y.Z-prerelease), or latest for the latest stable release.
+    required: false
+    default: latest
+
+outputs:
+  version:
+    description: Installed CLI release tag, including the leading v.
+    value: ${{ steps.unix.outputs.version || steps.windows.outputs.version }}
+  path:
+    description: Absolute path to the installed postman-g executable.
+    value: ${{ steps.unix.outputs.path || steps.windows.outputs.path }}
+
+runs:
+  using: composite
+  steps:
+    - name: Install postman-g on Linux or macOS
+      id: unix
+      if: runner.os != 'Windows'
+      shell: bash
+      env:
+        POSTMAN_G_VERSION: ${{ inputs.version }}
+      run: bash "$GITHUB_ACTION_PATH/scripts/install.sh"
+
+    - name: Install postman-g on Windows
+      id: windows
+      if: runner.os == 'Windows'
+      shell: pwsh
+      env:
+        POSTMAN_G_VERSION: ${{ inputs.version }}
+      run: '& "$env:GITHUB_ACTION_PATH/scripts/install.ps1"'

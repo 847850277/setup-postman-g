@@ -1,0 +1,4 @@
+### Health check
+# @assert status == 200
+# @assert jsonpath "$.status" == "ok"
+GET http://127.0.0.1:8080/health.json

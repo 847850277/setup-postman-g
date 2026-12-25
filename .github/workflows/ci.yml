@@ -1,0 +1,59 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    name: ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Test release resolution and failure handling
+        shell: bash
+        run: |
+          if [[ "$RUNNER_OS" == Windows ]]; then
+            python tests/test_install.py -v
+          else
+            python3 tests/test_install.py -v
+          fi
+
+      - name: Install the latest CLI
+        id: latest
+        uses: ./
+      - name: Verify the latest CLI
+        shell: bash
+        env:
+          CLI_VERSION: ${{ steps.latest.outputs.version }}
+          CLI_PATH: ${{ steps.latest.outputs.path }}
+        run: bash tests/verify.sh
+
+      - name: Install a pinned CLI
+        id: pinned
+        uses: ./
+        with:
+          version: v0.1.7
+      - name: Verify the pinned CLI
+        shell: bash
+        env:
+          CLI_VERSION: ${{ steps.pinned.outputs.version }}
+          CLI_PATH: ${{ steps.pinned.outputs.path }}
+          PREVIOUS_PATH: ${{ steps.latest.outputs.path }}
+        run: |
+          test "$CLI_VERSION" = v0.1.7
+          test "$CLI_PATH" != "$PREVIOUS_PATH"
+          bash tests/verify.sh
